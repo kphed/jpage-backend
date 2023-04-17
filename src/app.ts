@@ -5,7 +5,7 @@ dotenv.config();
 import express, { Application, Request, Response } from 'express';
 import { PublicClient } from 'viem';
 import viem from './contracts/viem';
-import { filterCreateBookEvents } from './contracts/moonBookFactory';
+import { getCreateBookEventFilterLogs } from './contracts/moonBookFactory';
 
 const app: Application = express();
 const PORT: string | number = process.env.PORT || 3001;
@@ -14,7 +14,7 @@ const client: PublicClient = viem(
 );
 
 const getEvents = async () => {
-  await filterCreateBookEvents(client);
+  await getCreateBookEventFilterLogs(client);
 };
 
 getEvents();
