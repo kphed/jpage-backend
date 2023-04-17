@@ -1,17 +1,26 @@
 import { PublicClient } from 'viem';
 import moonBookFactoryAbi from './abis/moonBookFactory';
 
-const CONTRACT_ADDRESS = '0x89fa1550cd36ee104d5f2382ff90424fc7a8af0f';
-const CONTRACT_CREATION_BLOCK = BigInt(17059540);
+export const CONTRACT_ADDRESS = '0x00876711a9ae5d143a860118f3ddb675479a5477';
+const CONTRACT_CREATION_BLOCK = BigInt(17059546);
 
-export const getCreateBookEventFilterLogs = async (client: PublicClient) =>
+export const setCreateBookEventFilter = async (
+  client: PublicClient,
+  fromBlock = CONTRACT_CREATION_BLOCK
+) =>
+  client.createContractEventFilter({
+    fromBlock,
+    abi: moonBookFactoryAbi,
+    address: CONTRACT_ADDRESS,
+    eventName: 'CreateBook',
+  });
+
+export const getCreateBookEventFilterLogs = async (
+  client: PublicClient,
+  filter: any
+) =>
   client.getFilterLogs({
-    filter: await client.createContractEventFilter({
-      fromBlock: CONTRACT_CREATION_BLOCK,
-      abi: moonBookFactoryAbi,
-      address: CONTRACT_ADDRESS,
-      eventName: 'CreateBook',
-    }),
+    filter,
   });
 
 export const watchCreateBookEvents = (

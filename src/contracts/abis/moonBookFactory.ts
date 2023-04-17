@@ -31,6 +31,12 @@ export default [
       },
       {
         indexed: true,
+        internalType: 'address',
+        name: 'book',
+        type: 'address',
+      },
+      {
+        indexed: true,
         internalType: 'contract ERC721',
         name: 'collection',
         type: 'address',

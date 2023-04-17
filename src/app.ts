@@ -2,26 +2,15 @@ import * as dotenv from 'dotenv';
 
 dotenv.config();
 
-import express, { Application, Request, Response } from 'express';
-import { PublicClient } from 'viem';
+import express, { Application } from 'express';
+import routes from './routes';
 import viem from './contracts/viem';
-import { getCreateBookEventFilterLogs } from './contracts/moonBookFactory';
 
 const app: Application = express();
 const PORT: string | number = process.env.PORT || 3001;
-const client: PublicClient = viem(
-  process.env.RPC_URL || 'http://localhost:8545'
-);
+const client = viem(process.env.RPC_URL);
 
-const getEvents = async () => {
-  await getCreateBookEventFilterLogs(client);
-};
-
-getEvents();
-
-app.use('/', (req: Request, res: Response): void => {
-  res.send('Hello world!');
-});
+routes(app, client);
 
 app.listen(PORT, (): void => {
   console.log('SERVER IS UP ON PORT:', PORT);
