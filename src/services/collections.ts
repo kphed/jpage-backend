@@ -1,3 +1,7 @@
+import * as dotenv from 'dotenv';
+
+dotenv.config();
+
 import Promise from 'bluebird';
 import viem from '../contracts/viem';
 import redis from '../store';
@@ -11,26 +15,28 @@ import {
 let viemClient: any;
 let redisClient: any;
 
-const updateCollections = async (log: any) => {
-  const { collection, book } = log.args;
-
-  await redisClient.hSet('collections', collection, book);
-};
+const RPC_URL = process.env.RPC_URL || 'http://localhost:8545';
 
 const setUp = async () => {
-  viemClient = viem(process.env.RPC_URL);
-  redisClient = await redis();
+  viemClient = viem(RPC_URL);
+  const r = await redis();
 
-  const lastBlockNumber = await redisClient.get('lastBlockNumber');
+  const lastBlockNumber = await r.lastBlockNumber.get();
   const ready =
-    !!(await redisClient.get('factory')) &&
+    !!(await r.factory.get()) &&
     !!lastBlockNumber &&
-    !!(await redisClient.hLen('collections'));
+    !!(await r.collections.length());
+
+  const updateCollections = async (log: any) => {
+    const { collection, book } = log.args;
+
+    await r.collections.set(collection, book);
+  };
 
   if (ready) {
     const createBookEventFilter: any = await setCreateBookEventFilter(
       viemClient,
-      lastBlockNumber
+      BigInt(lastBlockNumber)
     );
     const createBookEventFilterChanges: any =
       await getCreateBookEventFilterLogs(viemClient, createBookEventFilter);

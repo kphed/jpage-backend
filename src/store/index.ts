@@ -1,11 +1,11 @@
 import { createClient, RedisClientType } from 'redis';
+import collections from './collections';
+import factory from './factory';
+import lastBlockNumber from './lastBlockNumber';
 
 let client: RedisClientType | null;
 
-const REDIS_SERVER =
-  process.env.NODE_ENV !== 'production'
-    ? 'redis://localhost:6379'
-    : process.env.REDIS_SERVER;
+const REDIS_SERVER = process.env.REDIS_SERVER || 'redis://localhost:6379';
 
 export default async () => {
   if (!client) {
@@ -18,5 +18,10 @@ export default async () => {
     await client.connect();
   }
 
-  return client;
+  return {
+    client,
+    collections: collections(client),
+    factory: factory(client),
+    lastBlockNumber: lastBlockNumber(client),
+  };
 };
