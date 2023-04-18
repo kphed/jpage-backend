@@ -8,8 +8,6 @@ import {
   watchCreateBookEvents,
 } from '../contracts/moonBookFactory';
 
-const RPC_URL = 'http://44.205.193.176:8545';
-
 let viemClient: any;
 let redisClient: any;
 
@@ -20,7 +18,7 @@ const updateCollections = async (log: any) => {
 };
 
 const setUp = async () => {
-  viemClient = viem(RPC_URL);
+  viemClient = viem(process.env.RPC_URL);
   redisClient = await redis();
 
   const lastBlockNumber = await redisClient.get('lastBlockNumber');
