@@ -1,38 +1,54 @@
 import { Application } from 'express';
 import get from 'axios';
+import { Promise } from 'bluebird';
 import store from '../store';
 
 export default (app: Application) => {
-  app.get('/collections/:chainId/:tokenAddress/:tokenId', async (req, res) => {
-    const { chainId, tokenAddress, tokenId } = req.params;
-    const { client } = await store();
+  app.get(
+    '/collections/:chainId/:tokenAddress/:fromTokenId-:toTokenId',
+    async (req, res) => {
+      const { chainId, tokenAddress, fromTokenId, toTokenId } = req.params;
+      const containerSize = parseInt(toTokenId) - parseInt(fromTokenId) + 1;
 
-    try {
-      // Attempt to serve cached data
-      const data = await client.HGET(tokenAddress, tokenId);
-
-      if (data) {
-        return res.json(data);
+      if (!containerSize) {
+        // Response with an empty object if invalid token ID range
+        return res.json({});
       }
 
-      // Fetch data from Infura if not cached
-      const { data: infuraData } = await get(
-        `https://nft.api.infura.io/networks/${chainId}/nfts/${tokenAddress}/tokens/${tokenId}`,
-        {
-          auth: {
-            username: process.env.INFURA_API_KEY || '',
-            password: process.env.INFURA_API_KEY_SECRET || '',
-          },
-        }
-      );
-      const stringifiedData = JSON.stringify(infuraData);
+      try {
+        const { client } = await store();
+        const dataContainer = [...Array(containerSize).keys()];
 
-      // Cache Infura data for future requests
-      await client.HSET(tokenAddress, tokenId, stringifiedData);
+        const data = await Promise.map(dataContainer, async (_, index) => {
+          const tokenId = (parseInt(fromTokenId) + index).toString();
 
-      res.json(stringifiedData);
-    } catch (err) {
-      console.error(err);
+          // Attempt to serve cached data
+          const data = await client.HGET(tokenAddress, tokenId);
+
+          if (data) return data;
+
+          // Fetch data from Infura if not cached
+          const { data: infuraData } = await get(
+            `https://nft.api.infura.io/networks/${chainId}/nfts/${tokenAddress}/tokens/${tokenId}`,
+            {
+              auth: {
+                username: process.env.INFURA_API_KEY || '',
+                password: process.env.INFURA_API_KEY_SECRET || '',
+              },
+            }
+          );
+          const stringifiedData = JSON.stringify(infuraData);
+
+          // Cache Infura data for future requests
+          await client.HSET(tokenAddress, tokenId, stringifiedData);
+
+          return stringifiedData;
+        });
+
+        res.json(data);
+      } catch (err) {
+        console.error(err);
+      }
     }
-  });
+  );
 };
