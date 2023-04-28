@@ -27,16 +27,26 @@ export default (app: Application) => {
 
           if (data) return data;
 
-          // Fetch data from Infura if not cached
-          const { data: infuraData } = await get(
-            `https://nft.api.infura.io/networks/${chainId}/nfts/${tokenAddress}/tokens/${tokenId}`,
-            {
-              auth: {
-                username: process.env.INFURA_API_KEY || '',
-                password: process.env.INFURA_API_KEY_SECRET || '',
-              },
-            }
-          );
+          let infuraData = {};
+
+          // Inner try/catch to handle failed Infura requests
+          try {
+            // Fetch data from Infura if not cached
+            const { data } = await get(
+              `https://nft.api.infura.io/networks/${chainId}/nfts/${tokenAddress}/tokens/${tokenId}`,
+              {
+                auth: {
+                  username: process.env.INFURA_API_KEY || '',
+                  password: process.env.INFURA_API_KEY_SECRET || '',
+                },
+              }
+            );
+
+            infuraData = { ...data };
+          } catch (err) {
+            console.error(err);
+          }
+
           const stringifiedData = JSON.stringify(infuraData);
 
           // Cache Infura data for future requests
