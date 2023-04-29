@@ -25,7 +25,7 @@ export default (app: Application) => {
           // Attempt to serve cached data
           const data = await client.HGET(tokenAddress, tokenId);
 
-          if (data) return data;
+          if (data) return JSON.parse(data);
 
           let infuraData = {};
 
@@ -45,17 +45,17 @@ export default (app: Application) => {
             infuraData = { ...data };
           } catch (err) {
             console.error(err);
+
+            return;
           }
 
-          const stringifiedData = JSON.stringify(infuraData);
-
           // Cache Infura data for future requests
-          await client.HSET(tokenAddress, tokenId, stringifiedData);
+          await client.HSET(tokenAddress, tokenId, JSON.stringify(infuraData));
 
-          return stringifiedData;
+          return infuraData;
         });
 
-        res.json(data);
+        res.json(data.filter((d) => d));
       } catch (err) {
         console.error(err);
       }
