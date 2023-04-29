@@ -1,63 +1,92 @@
 import { Application } from 'express';
 import get from 'axios';
-import { Promise } from 'bluebird';
 import { RedisClientType } from 'redis';
+import crypto from 'crypto';
+
+const infuraBaseEndpoint = 'https://nft.api.infura.io';
+
+const infuraQueryEndpoints = [
+  // Search for NFTs matching a specified search string.
+  {
+    route: '/search/:chainId/:query/:cursor?',
+    query: 'networks/{chainId}/nfts/search',
+    getEndpoint: ({ chainId, query, cursor }: any) => {
+      const optionalCursor = cursor ? `&cursor=${cursor}` : '';
+
+      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/search?query=${query}${optionalCursor}`;
+    },
+  },
+  // Get NFT data for the given NFT token ID and contract address.
+  {
+    route: '/token/:chainId/:tokenAddress/:tokenId',
+    query: 'networks/{chainId}/nfts/{tokenAddress}/tokens/{tokenId}',
+    getEndpoint: ({ chainId, tokenAddress, tokenId }: any) => {
+      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}/tokens/${tokenId}`;
+    },
+  },
+  // Get the contract level metadata for a given contract address.
+  {
+    route: '/contract/:chainId/:tokenAddress',
+    query: 'networks/{chainId}/nfts/{tokenAddress}',
+    getEndpoint: ({ chainId, tokenAddress }: any) => {
+      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}`;
+    },
+  },
+  // Get all NFTs for a given contract address (including metadata).
+  {
+    route: '/tokens/:chainId/:tokenAddress/:cursor',
+    query: 'networks/{chainId}/nfts/{tokenAddress}/tokens',
+    getEndpoint: ({ chainId, tokenAddress, cursor }: any) => {
+      const optionalCursor = cursor ? '?cursor=${cursor}' : '';
+
+      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}${optionalCursor}`;
+    },
+  },
+];
+
+const infuraQueryHeaders = {
+  auth: {
+    username: process.env.INFURA_API_KEY || '',
+    password: process.env.INFURA_API_KEY_SECRET || '',
+  },
+};
 
 export default (app: Application, store: RedisClientType) => {
-  app.get(
-    '/collections/:chainId/:tokenAddress/:fromTokenId-:toTokenId',
-    async (req, res) => {
-      const { chainId, tokenAddress, fromTokenId, toTokenId } = req.params;
-      const containerSize = parseInt(toTokenId) - parseInt(fromTokenId) + 1;
+  const checkCache = async (key: string, field: string) => {
+    try {
+      // Attempt to fetch cached data with the key and field combination
+      const data = await store.HGET(key, field);
 
-      if (!containerSize) {
-        // Response with an empty object if invalid token ID range
-        return res.json({});
-      }
-
-      try {
-        const dataContainer = [...Array(containerSize).keys()];
-
-        const data = await Promise.map(dataContainer, async (_, index) => {
-          const tokenId = (parseInt(fromTokenId) + index).toString();
-
-          // Attempt to serve cached data
-          const data = await store.HGET(tokenAddress, tokenId);
-
-          if (data) return JSON.parse(data);
-
-          let infuraData = {};
-
-          // Inner try/catch to handle failed Infura requests
-          try {
-            // Fetch data from Infura if not cached
-            const { data } = await get(
-              `https://nft.api.infura.io/networks/${chainId}/nfts/${tokenAddress}/tokens/${tokenId}`,
-              {
-                auth: {
-                  username: process.env.INFURA_API_KEY || '',
-                  password: process.env.INFURA_API_KEY_SECRET || '',
-                },
-              }
-            );
-
-            infuraData = { ...data };
-          } catch (err) {
-            console.error(err);
-
-            return;
-          }
-
-          // Cache Infura data for future requests
-          await store.HSET(tokenAddress, tokenId, JSON.stringify(infuraData));
-
-          return infuraData;
-        });
-
-        res.json(data.filter((d) => d));
-      } catch (err) {
-        console.error(err);
-      }
+      return data ? JSON.parse(data) : null;
+    } catch (err) {
+      console.error('checkCache', err);
     }
-  );
+  };
+
+  infuraQueryEndpoints.forEach(({ query, route, getEndpoint }) => {
+    console.log(`Creating route: ${route}`);
+
+    app.get(route, async (req, res) => {
+      const infuraEndpoint = getEndpoint(req.params);
+      const infuraEndpointCacheHash = crypto
+        .createHash('md5')
+        .update(infuraEndpoint)
+        .digest('hex');
+
+      // Otherwise, call Infura API and cache the response for future requests
+      try {
+        const cachedData = await checkCache(query, infuraEndpointCacheHash);
+
+        if (cachedData) return res.json(cachedData);
+
+        const { data } = await get(infuraEndpoint, infuraQueryHeaders);
+
+        await store.HSET(query, infuraEndpointCacheHash, JSON.stringify(data));
+
+        return res.json(data);
+      } catch (err) {
+        console.error(`${infuraEndpoint}: ${err}`);
+      }
+    });
+  });
 };
