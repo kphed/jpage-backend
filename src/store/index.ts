@@ -1,7 +1,4 @@
 import { createClient, RedisClientType } from 'redis';
-import collections from './collections';
-import factory from './factory';
-import lastBlockNumber from './lastBlockNumber';
 
 let client: RedisClientType | null;
 
@@ -18,10 +15,5 @@ export default async () => {
     await client.connect();
   }
 
-  return {
-    client,
-    collections: collections(client),
-    factory: factory(client),
-    lastBlockNumber: lastBlockNumber(client),
-  };
+  return client;
 };

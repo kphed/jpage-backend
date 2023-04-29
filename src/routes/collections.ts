@@ -1,9 +1,9 @@
 import { Application } from 'express';
 import get from 'axios';
 import { Promise } from 'bluebird';
-import store from '../store';
+import { RedisClientType } from 'redis';
 
-export default (app: Application) => {
+export default (app: Application, store: RedisClientType) => {
   app.get(
     '/collections/:chainId/:tokenAddress/:fromTokenId-:toTokenId',
     async (req, res) => {
@@ -16,14 +16,13 @@ export default (app: Application) => {
       }
 
       try {
-        const { client } = await store();
         const dataContainer = [...Array(containerSize).keys()];
 
         const data = await Promise.map(dataContainer, async (_, index) => {
           const tokenId = (parseInt(fromTokenId) + index).toString();
 
           // Attempt to serve cached data
-          const data = await client.HGET(tokenAddress, tokenId);
+          const data = await store.HGET(tokenAddress, tokenId);
 
           if (data) return JSON.parse(data);
 
@@ -50,7 +49,7 @@ export default (app: Application) => {
           }
 
           // Cache Infura data for future requests
-          await client.HSET(tokenAddress, tokenId, JSON.stringify(infuraData));
+          await store.HSET(tokenAddress, tokenId, JSON.stringify(infuraData));
 
           return infuraData;
         });
