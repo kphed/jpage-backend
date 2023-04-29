@@ -34,12 +34,12 @@ const infuraQueryEndpoints = [
   },
   // Get all NFTs for a given contract address (including metadata).
   {
-    route: '/tokens/:chainId/:tokenAddress/:cursor',
+    route: '/tokens/:chainId/:tokenAddress/:cursor?',
     query: 'networks/{chainId}/nfts/{tokenAddress}/tokens',
     getEndpoint: ({ chainId, tokenAddress, cursor }: any) => {
-      const optionalCursor = cursor ? '?cursor=${cursor}' : '';
+      const optionalCursor = cursor ? `?cursor=${cursor}` : '';
 
-      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}${optionalCursor}`;
+      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}/tokens${optionalCursor}`;
     },
   },
 ];
@@ -86,6 +86,8 @@ export default (app: Application, store: RedisClientType) => {
         return res.json(data);
       } catch (err) {
         console.error(`${infuraEndpoint}: ${err}`);
+
+        return res.send(err);
       }
     });
   });
