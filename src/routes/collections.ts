@@ -1,4 +1,3 @@
-import { Application } from 'express';
 import get from 'axios';
 import { RedisClientType } from 'redis';
 import crypto from 'crypto';
@@ -59,7 +58,7 @@ const infuraQueryHeaders = {
   },
 };
 
-export default (app: Application, store: RedisClientType) => {
+export default (app: any, store: RedisClientType) => {
   const checkCache = async (key: string, field: string) => {
     try {
       // Attempt to fetch cached data with the key and field combination
@@ -74,7 +73,7 @@ export default (app: Application, store: RedisClientType) => {
   infuraQueryEndpoints.forEach(({ query, route, getEndpoint }) => {
     console.log(`Creating route: ${route}`);
 
-    app.get(route, async (req, res) => {
+    app.get(route, async (req: any, res: any) => {
       const infuraEndpoint = getEndpoint(req.params);
       const infuraEndpointCacheHash = crypto
         .createHash('md5')
@@ -91,11 +90,11 @@ export default (app: Application, store: RedisClientType) => {
 
         await store.HSET(query, infuraEndpointCacheHash, JSON.stringify(data));
 
-        return res.json(data);
+        res.json(data);
       } catch (err) {
         console.error(`${infuraEndpoint}: ${err}`);
 
-        return res.send(err);
+        res.send(err);
       }
     });
   });
