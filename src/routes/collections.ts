@@ -42,6 +42,14 @@ const infuraQueryEndpoints = [
       return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}/tokens${optionalCursor}`;
     },
   },
+  // Get NFT owners for a specific token address and a token ID.
+  {
+    route: '/token/owner/:chainId/:tokenAddress/:tokenId',
+    query: 'networks/{chainId}/nfts/{tokenAddress}/{tokenId}/owners',
+    getEndpoint: ({ chainId, tokenAddress, tokenId }: any) => {
+      return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}/${tokenId}/owners`;
+    },
+  },
 ];
 
 const infuraQueryHeaders = {
