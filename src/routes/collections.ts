@@ -84,13 +84,17 @@ export default (app: any, store: RedisClientType) => {
       try {
         const cachedData = await checkCache(query, infuraEndpointCacheHash);
 
-        if (cachedData) return res.json(cachedData);
+        if (cachedData) {
+          res.send(cachedData);
+
+          return;
+        }
 
         const { data } = await get(infuraEndpoint, infuraQueryHeaders);
 
         await store.HSET(query, infuraEndpointCacheHash, JSON.stringify(data));
 
-        res.json(data);
+        res.send(data);
       } catch (err) {
         console.error(`${infuraEndpoint}: ${err}`);
 
