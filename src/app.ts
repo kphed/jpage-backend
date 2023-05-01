@@ -11,20 +11,20 @@ const app = restify.createServer();
 const PORT: string | number = process.env.PORT || 3001;
 
 app.use(
+  corsMiddleware({
+    origins: ['http://localhost:8080'],
+  }).actual
+);
+
+app.use(
   restify.plugins.throttle({
     // Max concurrent requests
     burst: 5,
     // Max 1 request per second
-    rate: 1,
+    rate: 0.5,
     // Throttle by IP address
     ip: true,
   })
-);
-
-app.use(
-  corsMiddleware({
-    origins: ['http://localhost:8080'],
-  }).actual
 );
 
 app.use(restify.plugins.acceptParser(app.acceptable));
