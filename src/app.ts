@@ -12,7 +12,7 @@ const PORT: string | number = process.env.PORT || 3001;
 
 app.use(
   corsMiddleware({
-    origins: ['http://localhost:8080'],
+    origins: ['http://localhost:8080', 'https://j.page'],
   }).actual
 );
 
