@@ -9,12 +9,14 @@ import store from './store';
 
 const app = restify.createServer();
 const PORT: string | number = process.env.PORT || 3001;
+const cors = corsMiddleware({
+  preflightMaxAge: 5, //Optional
+  origins: ['http://localhost:8080', 'https://j.page'],
+});
 
-app.use(
-  corsMiddleware({
-    origins: ['http://localhost:8080', 'https://j.page'],
-  }).actual
-);
+// Apply cors middleware
+app.pre(cors.preflight);
+app.use(cors.actual);
 
 app.use(
   restify.plugins.throttle({
