@@ -7,6 +7,7 @@ const infuraBaseEndpoint = 'https://nft.api.infura.io';
 const infuraQueryEndpoints = [
   // Search for NFTs matching a specified search string.
   {
+    cache: false,
     route: '/search/:chainId/:query/:cursor?',
     query: 'networks/{chainId}/nfts/search',
     getEndpoint: ({ chainId, query, cursor }: any) => {
@@ -17,6 +18,7 @@ const infuraQueryEndpoints = [
   },
   // Get NFT data for the given NFT token ID and contract address.
   {
+    cache: true,
     route: '/token/:chainId/:tokenAddress/:tokenId',
     query: 'networks/{chainId}/nfts/{tokenAddress}/tokens/{tokenId}',
     getEndpoint: ({ chainId, tokenAddress, tokenId }: any) => {
@@ -25,6 +27,7 @@ const infuraQueryEndpoints = [
   },
   // Get the contract level metadata for a given contract address.
   {
+    cache: true,
     route: '/contract/:chainId/:tokenAddress',
     query: 'networks/{chainId}/nfts/{tokenAddress}',
     getEndpoint: ({ chainId, tokenAddress }: any) => {
@@ -33,6 +36,7 @@ const infuraQueryEndpoints = [
   },
   // Get all NFTs for a given contract address (including metadata).
   {
+    cache: false,
     route: '/tokens/:chainId/:tokenAddress/:cursor?',
     query: 'networks/{chainId}/nfts/{tokenAddress}/tokens',
     getEndpoint: ({ chainId, tokenAddress, cursor }: any) => {
@@ -43,6 +47,7 @@ const infuraQueryEndpoints = [
   },
   // Get NFT owners for a specific token address and a token ID.
   {
+    cache: true,
     route: '/token/owner/:chainId/:tokenAddress/:tokenId',
     query: 'networks/{chainId}/nfts/{tokenAddress}/{tokenId}/owners',
     getEndpoint: ({ chainId, tokenAddress, tokenId }: any) => {
@@ -70,7 +75,7 @@ export default (app: any, store: RedisClientType) => {
     }
   };
 
-  infuraQueryEndpoints.forEach(({ query, route, getEndpoint }) => {
+  infuraQueryEndpoints.forEach(({ query, route, cache, getEndpoint }) => {
     console.log(`Creating route: ${route}`);
 
     app.get(route, async (req: any, res: any) => {
@@ -82,12 +87,14 @@ export default (app: any, store: RedisClientType) => {
 
       // Otherwise, call Infura API and cache the response for future requests
       try {
-        const cachedData = await checkCache(query, infuraEndpointCacheHash);
+        if (cache) {
+          const cachedData = await checkCache(query, infuraEndpointCacheHash);
 
-        if (cachedData) {
-          res.send(cachedData);
+          if (cachedData) {
+            res.send(cachedData);
 
-          return;
+            return;
+          }
         }
 
         const { data } = await get(infuraEndpoint, infuraQueryHeaders);
