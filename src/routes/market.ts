@@ -24,6 +24,8 @@ const openseaQueryHeaders = {
 };
 
 export default (app: any, store: RedisClientType) => {
+  console.log('\nMARKET ROUTES');
+
   openseaQueryEndpoints.forEach(({ query, route, getEndpoint }) => {
     console.log(`Creating route: ${route}`);
 

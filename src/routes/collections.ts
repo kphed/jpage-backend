@@ -64,6 +64,8 @@ const infuraQueryHeaders = {
 };
 
 export default (app: any, store: RedisClientType) => {
+  console.log('\nCOLLECTION ROUTES');
+
   const checkCache = async (key: string, field: string) => {
     try {
       // Attempt to fetch cached data with the key and field combination
