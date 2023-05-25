@@ -13,7 +13,7 @@ const app = restify.createServer({
 const PORT: string | number = process.env.PORT || 3001;
 const cors = corsMiddleware({
   preflightMaxAge: 5, //Optional
-  origins: ['http://localhost:8080', 'https://j.page'],
+  origins: ['localhost:8080', 'http://localhost:8080', 'https://j.page'],
 });
 
 app.use(restify.plugins.acceptParser(app.acceptable));

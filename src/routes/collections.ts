@@ -54,6 +54,17 @@ const infuraQueryEndpoints = [
       return `${infuraBaseEndpoint}/networks/${chainId}/nfts/${tokenAddress}/${tokenId}/owners`;
     },
   },
+  // Gets all NFTs owned by a given wallet address.
+  {
+    cache: false,
+    route: '/tokens/owner/:chainId/:walletAddress/:cursor?',
+    query: 'networks/{chainId}/accounts/{walletAddress}/assets/nfts',
+    getEndpoint: ({ chainId, walletAddress, cursor }: any) => {
+      const optionalCursor = cursor ? `?cursor=${cursor}` : '';
+
+      return `${infuraBaseEndpoint}/networks/${chainId}/accounts/${walletAddress}/assets/nfts${optionalCursor}`;
+    },
+  }
 ];
 
 const infuraQueryHeaders = {
