@@ -1,5 +1,5 @@
 {
-  "name": "moonbase-backend",
+  "name": "jpage-backend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -25,7 +25,7 @@
     "redis": "^4.6.5",
     "restify": "^11.1.0",
     "restify-cors-middleware2": "^2.2.1",
-    "viem": "^0.3.17"
+    "viem": "^0.3.37"
   },
   "devDependencies": {
     "@types/bluebird": "^3.5.38",
