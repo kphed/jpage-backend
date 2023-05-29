@@ -5,6 +5,13 @@ dotenv.config();
 import { createPublicClient, http } from "viem";
 import { mainnet } from "viem/chains";
 import Promise from "bluebird";
+import createRedisClient from "../store";
+
+// @ts-ignore
+BigInt.prototype.toJSON = function () {
+    // Enables us to serialize BigInt types to JSON string format
+    return this.toString();
+};
 
 const { RPC_URL }: any = process.env;
 const RUMA_COLLECTION: any = process.env.RUMA_COLLECTION?.toLowerCase();
@@ -221,6 +228,7 @@ const initializeOwnership = async () => {
         lastId: 0n,
         owners: {},
     };
+    const redisClient = await createRedisClient();
 
     await Promise.each(deposits, async ({ blockNumber, args: { id } }: any) => {
         ownership.lastBlockNumber = blockNumber;
@@ -238,7 +246,7 @@ const initializeOwnership = async () => {
 
         // Update owner and status if token is deposited in Page contract
         if (owner === RUMA_PAGE) {
-            owner = await pageOwnerOf(id);
+            owner = (await pageOwnerOf(id)).toLowerCase();
 
             // If the token is listed, then we need to get the listing seller
             if (owner === RUMA_PAGE) {
@@ -259,7 +267,7 @@ const initializeOwnership = async () => {
         }
     });
 
-    console.log(ownership);
+    redisClient.hSet("collections", RUMA_COLLECTION, JSON.stringify(ownership));
 };
 
 initializeOwnership();
