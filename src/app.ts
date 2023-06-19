@@ -14,7 +14,12 @@ const cors = corsMiddleware({
     preflightMaxAge: 5, //Optional
     origins:
         process.env.NODE_ENV === "production"
-            ? ["https://j.page", "https://*.j.page"]
+            ? [
+                  "http://localhost:8080",
+                  "https://dev.j.page",
+                  "https://j.page",
+                  "https://*.j.page",
+              ]
             : ["*"],
 });
 
@@ -43,6 +48,10 @@ app.use(restify.plugins.gzipResponse({ level: 1 }));
     routes(app);
 })();
 
-app.listen(PORT, () => {
-    console.log("SERVER IS UP ON PORT:", PORT);
-});
+app.listen(
+    PORT,
+    process.env.NODE_ENV === "production" ? "0.0.0.0" : "localhost",
+    () => {
+        console.log("SERVER IS UP ON PORT:", PORT);
+    }
+);
