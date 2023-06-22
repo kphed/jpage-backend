@@ -79,7 +79,10 @@ export default (app: any) => {
     app.get("/rumas/image/:id", async (req: any, res: any) => {
         const id = parseInt(req.params.id, 10);
 
-        if (!validId(id))
+        if (Number.isNaN(id))
+            return res.send(new errs.BadRequestError("Invalid ID"));
+
+        if (Number(nextId) <= id)
             return res.send(new errs.BadRequestError("Invalid ID"));
 
         const imagePath = `./assets/${id}.png`;
