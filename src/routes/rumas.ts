@@ -1,3 +1,4 @@
+import fs from "fs";
 import errs from "restify-errors";
 import { createPublicClient, PublicClient, http } from "viem";
 import { mainnet } from "viem/chains";
@@ -10,83 +11,92 @@ const client: PublicClient = createPublicClient({
     ),
 });
 
+let nextId: any;
+
+const updateNextId = async () => {
+    nextId = await client.readContract({
+        address: "0xBaB2a8210F788E30972F085831498A01CF0C36E7",
+        abi: [
+            {
+                inputs: [],
+                name: "nextId",
+                outputs: [
+                    {
+                        internalType: "uint256",
+                        name: "",
+                        type: "uint256",
+                    },
+                ],
+                stateMutability: "view",
+                type: "function",
+            },
+        ],
+        functionName: "nextId",
+    });
+};
+
+client.watchContractEvent({
+    address: "0xBaB2a8210F788E30972F085831498A01CF0C36E7",
+    abi: [
+        {
+            anonymous: false,
+            inputs: [],
+            name: "Mint",
+            type: "event",
+        },
+    ],
+    onLogs: () => {
+        updateNextId();
+    },
+});
+
+client.watchContractEvent({
+    address: "0xBaB2a8210F788E30972F085831498A01CF0C36E7",
+    abi: [
+        {
+            anonymous: false,
+            inputs: [],
+            name: "BatchMint",
+            type: "event",
+        },
+    ],
+    onLogs: () => {
+        updateNextId();
+    },
+});
+
+updateNextId();
+
 export default (app: any) => {
-    app.get("/rumas/:id", async (req: any, res: any) => {
+    app.get("/rumas/:id", (req: any, res: any, next: any) => {
         const id = parseInt(req.params.id, 10);
 
         if (Number.isNaN(id))
             return res.send(new errs.BadRequestError("Invalid ID"));
 
-        try {
-            const data = await client.readContract({
-                address: "0xBaB2a8210F788E30972F085831498A01CF0C36E7",
-                abi: [
-                    {
-                        inputs: [],
-                        name: "nextId",
-                        outputs: [
-                            {
-                                internalType: "uint256",
-                                name: "",
-                                type: "uint256",
-                            },
-                        ],
-                        stateMutability: "view",
-                        type: "function",
-                    },
-                ],
-                functionName: "nextId",
-            });
+        if (Number(nextId) <= id)
+            return res.send(new errs.BadRequestError("Invalid ID"));
 
-            if (Number(data) <= id)
-                return res.send(new errs.BadRequestError("Invalid ID"));
-
-            res.send(rumasMetadata[id] ? rumasMetadata[id].attributes : {});
-        } catch (err: any) {
-            res.send(new errs.BadRequestError(err.message));
-        }
+        res.send(rumasMetadata[id] ? rumasMetadata[id].attributes : {});
+        next();
     });
 
     app.get("/rumas/many/:ids", async (req: any, res: any) => {
         const ids = req.params.ids
             .split(",")
             .map((id: string) => parseInt(id, 10));
+        const attributes = [];
 
-        try {
-            const data = await client.readContract({
-                address: "0xBaB2a8210F788E30972F085831498A01CF0C36E7",
-                abi: [
-                    {
-                        inputs: [],
-                        name: "nextId",
-                        outputs: [
-                            {
-                                internalType: "uint256",
-                                name: "",
-                                type: "uint256",
-                            },
-                        ],
-                        stateMutability: "view",
-                        type: "function",
-                    },
-                ],
-                functionName: "nextId",
-            });
-            const attributes = [];
+        // Validate params
+        for (let i = 0; i < ids.length; i += 1) {
+            const id = ids[i];
 
-            // Validate params
-            for (let i = 0; i < ids.length; i += 1) {
-                const id = ids[i];
+            if (Number.isNaN(id) || Number(nextId) <= id)
+                return res.send(new errs.BadRequestError("Invalid ID"));
 
-                if (Number.isNaN(id) || Number(data) <= id)
-                    return res.send(new errs.BadRequestError("Invalid ID"));
-
-                attributes.push(rumasMetadata[id].attributes);
-            }
-
-            res.send(attributes);
-        } catch (err: any) {
-            res.send(new errs.BadRequestError(err.message));
+            attributes.push(rumasMetadata[id].attributes);
         }
+
+        res.send(attributes);
     });
 };
