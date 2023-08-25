@@ -29,8 +29,9 @@ const syncUser = async (id, tries = 0) => {
 
     try {
         const { data } = await axios.get(`${API_URL}/${id}`);
+        const username = data.twitterUsername.toLowerCase();
 
-        await client.hSet("users", data.twitterUsername, JSON.stringify(data));
+        await client.hSet("users", username, JSON.stringify(data));
         await client.set("lastSyncedId", id);
 
         // Sleep for 1 second.
@@ -41,7 +42,7 @@ const syncUser = async (id, tries = 0) => {
         // Move on to the next user if
         if (tries > 5) {
             try {
-                await axios.get(`${API_URL}/${id}`);
+                await axios.get(`${API_URL}/${id + 1}`);
 
                 // Move on to the next user if the next user exists.
                 return syncUser(id + 1);

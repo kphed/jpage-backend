@@ -5,7 +5,7 @@ const API_URL = "https://prod-api.kosetto.com/users/by-id";
 
 export default (app: any, client: any) => {
     app.get("/friend/:username", async (req: any, res: any) => {
-        const username = req.params.username;
+        const username = req.params.username.toLowerCase();
 
         try {
             let data = await client.hGet("users", username);
