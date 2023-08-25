@@ -4,7 +4,9 @@ dotenv.config();
 
 import restify from "restify";
 import corsMiddleware from "restify-cors-middleware2";
+import { createClient } from "redis";
 import routes from "./routes";
+import friendRoute from "./routes/friend";
 
 const app = restify.createServer({
     maxParamLength: 800,
@@ -45,7 +47,14 @@ app.use(
 app.use(restify.plugins.gzipResponse({ level: 1 }));
 
 (async () => {
+    const client = createClient({
+        url: "redis://localhost:6379",
+    });
+
+    await client.connect();
+
     routes(app);
+    friendRoute(app, client);
 })();
 
 app.listen(
