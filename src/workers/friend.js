@@ -15,13 +15,17 @@ const wait = (ms) =>
 const startWork = async () => {
     await client.connect();
 
-    return syncUser();
+    return syncUser(0, 0);
 };
 
-const syncUser = async (id) => {
+const syncUser = async (id, tries = 0) => {
     if (!id) {
-        id = parseInt((await client.get("lastSyncedId")) || "11", 10) + 1;
+        id = parseInt((await client.get("lastSyncedId")) || "10", 10) + 1;
     }
+
+    console.log("id: ", id);
+    console.log("tries: ", tries);
+    console.log("\n");
 
     try {
         const { data } = await axios.get(`${API_URL}/${id}`);
@@ -34,12 +38,23 @@ const syncUser = async (id) => {
 
         return syncUser(id + 1);
     } catch (err) {
-        await client.set("lastSyncedId", id);
+        // Move on to the next user if
+        if (tries > 5) {
+            try {
+                await axios.get(`${API_URL}/${id}`);
 
-        // Sleep for 1 minute.
-        await wait(60_000);
+                // Move on to the next user if the next user exists.
+                return syncUser(id + 1);
+            } catch (err) {
+                // Retry again if we're at the very last user ID.
+                return syncUser(id, 0);
+            }
+        }
 
-        return syncUser(id);
+        // Sleep for 10 seconds.
+        await wait(10_000);
+
+        return syncUser(id, tries + 1);
     }
 };
 
