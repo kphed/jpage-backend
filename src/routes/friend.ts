@@ -11,6 +11,8 @@ export default (app: any, client: any) => {
         try {
             let data = await client.hGet("users", username);
 
+            if (data) return res.json(data);
+
             try {
                 const { id } = JSON.parse(data);
                 const { data: newData } = await axios.get(`${API_URL}/${id}`);
@@ -24,7 +26,7 @@ export default (app: any, client: any) => {
                     }
                 }
             } catch (err) {
-                console.log(err);
+                return res.send(new errs.BadRequestError("Invalid Username"));
             }
 
             return res.json(data);
