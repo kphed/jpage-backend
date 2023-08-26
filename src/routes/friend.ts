@@ -37,8 +37,10 @@ export default (app: any, client: any) => {
         try {
             const token = await main();
             const username = req.params.username.toLowerCase();
-            const { data } = await axios.get(
-                `https://prod-api.kosetto.com/search/users?username=`,
+            const {
+                data: { users },
+            } = await axios.get(
+                `https://prod-api.kosetto.com/search/users?username=${username}`,
                 {
                     headers: {
                         Authorization: token,
@@ -49,17 +51,21 @@ export default (app: any, client: any) => {
                 }
             );
 
-            return res.json(data);
+            for (let i = 0; i < users.length; i += 1) {
+                if (users[i].twitterUsername.toLowerCase() === username) {
+                    const user = await client.hGet("users", username);
+                    const userJSON = JSON.stringify(users[i]);
 
-            for (let i = 0; i < data.length; i += 1) {
-                if (data[i].username.toLowerCase() === username)
-                    return res.json(JSON.stringify(data[i]));
+                    if (!user) {
+                        await client.hSet("users", username, userJSON);
+                    }
+
+                    return res.json(userJSON);
+                }
             }
 
             return res.send(new errs.BadRequestError("Invalid Username"));
         } catch (err) {
-            console.log(err);
-
             return res.send(new errs.BadRequestError("Invalid Username"));
         }
     });
