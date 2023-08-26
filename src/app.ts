@@ -36,7 +36,7 @@ app.use(
         // Max concurrent requests
         burst: 10,
         // Max 1 request per second
-        rate: 1,
+        rate: 2,
         // Throttle by IP address
         ip: true,
     })

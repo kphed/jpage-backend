@@ -2,7 +2,6 @@ const { createClient } = require("redis");
 const axios = require("axios");
 
 const API_URL = "https://prod-api.kosetto.com/users/by-id";
-
 const client = createClient({
     url: "redis://localhost:6379",
 });
@@ -15,47 +14,41 @@ const wait = (ms) =>
 const startWork = async () => {
     await client.connect();
 
-    return syncUser(0, 0);
+    return syncUser(0);
 };
 
-const syncUser = async (id, tries = 0) => {
+const syncUser = async (id) => {
     if (!id) {
         id = parseInt((await client.get("lastSyncedId")) || "10", 10) + 1;
     }
 
-    console.log("id: ", id);
-    console.log("tries: ", tries);
-    console.log("\n");
+    if (id > 200_000) return syncUser(11);
 
     try {
         const { data } = await axios.get(`${API_URL}/${id}`);
         const username = data.twitterUsername.toLowerCase();
+        const dataJSON = JSON.stringify(data);
+        const storedData = await client.hGet("users", username);
 
-        await client.hSet("users", username, JSON.stringify(data));
-        await client.set("lastSyncedId", id);
+        if (!storedData || dataJSON !== storedData) {
+            await client.hSet("users", username, JSON.stringify(data));
+            await client.set("lastSyncedId", id);
+
+            console.log("Synced: ", id);
+        } else {
+            console.log("Duplicate: ", id);
+        }
 
         // Sleep for 1 second.
-        await wait(250);
+        await wait(1000);
 
         return syncUser(id + 1);
     } catch (err) {
-        // Move on to the next user if
-        if (tries > 5) {
-            try {
-                await axios.get(`${API_URL}/${id + 1}`);
+        console.log("Error: ", id);
 
-                // Move on to the next user if the next user exists.
-                return syncUser(id + 1);
-            } catch (err) {
-                // Retry again if we're at the very last user ID.
-                return syncUser(id, 0);
-            }
-        }
+        await wait(1000);
 
-        // Sleep for 10 seconds.
-        await wait(10_000);
-
-        return syncUser(id, tries + 1);
+        return syncUser(id + 1);
     }
 };
 
