@@ -3,6 +3,7 @@ import errs from "restify-errors";
 import { createPublicClient, PublicClient, http } from "viem";
 import { mainnet } from "viem/chains";
 import rumasMetadata from "../data/rumasMetadata";
+import ipfsRumasMetadata from "../data/ipfsRumasMetadata";
 
 const client: PublicClient = createPublicClient({
     chain: mainnet,
@@ -76,6 +77,21 @@ const validId: (id: number) => boolean = (id: number) => {
 };
 
 export default (app: any) => {
+    app.get('/rumas/metadata/:id', (req: any, res: any, next: any) => {
+        const id = parseInt(req.params.id, 10);
+        const metadataIndex = id - 1;
+
+        if (Number.isNaN(id))
+            return res.send(new errs.BadRequestError("Invalid ID"));
+
+        if (Number(nextId) <= id)
+            return res.send(new errs.BadRequestError("Invalid ID"));
+
+        res.json({ ...ipfsRumasMetadata[metadataIndex], source: 'https://turquoise-mean-galliform-886.mypinata.cloud/ipfs/QmZcxuBeDHJektLRXVASi4gWe2oB7Q6ZcySNgqu6S1Bwq3' });
+
+        next();
+    });
+
     app.get("/rumas/image/:id", async (req: any, res: any) => {
         const id = parseInt(req.params.id, 10);
 
